@@ -48,7 +48,6 @@ app.all("/", (req, res) => {
 });
 
 // Routes:
-app.use(router);
 
 // not Found
 app.all("/*splat", async (req, res) => {
@@ -60,7 +59,6 @@ app.all("/*splat", async (req, res) => {
 
 // errorHandler:
 app.use(errorHandler);
-
 // RUN SERVER:
 app.listen(env.PORT, env.HOST, () => console.log(`http://${env.HOST}:${env.PORT}`));
 
