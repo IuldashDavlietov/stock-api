@@ -38,7 +38,7 @@ app.use(globalRouter);
 app.all("/", (req, res) => {
   res.send({
     error: false,
-    message: "Welcome to RENT A CAR API",
+    message: "Welcome to StockAPI-app",
     documents: {
       swagger: "/documents/swagger",
       redoc: "/documents/redoc",
