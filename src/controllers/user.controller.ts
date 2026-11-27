@@ -95,7 +95,7 @@ const update: UpdateHandler = async (req, res) => {
 
   const data = await User.findByIdAndUpdate(req.params.id, req.body, {
     runValidators: true,
-    new: true,
+    returnDocument: "after",
     context: "query",
   });
   res.status(202).send({
@@ -110,7 +110,7 @@ const remove: RemoveHandler = async (req, res) => {
         #swagger.tags = ["Users"]
         #swagger.summary = "Delete User"
     */
-   
+
   const data = await User.deleteOne({ _id: req.params.id });
   res.status(data.deletedCount ? 204 : 404).send({
     error: !data.deletedCount,

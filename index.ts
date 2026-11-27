@@ -5,10 +5,10 @@ import authentication from "./src/middlewares/authentication.middleware";
 import errorHandler from "./src/middlewares/errorHandler.middleware";
 import logger from "./src/middlewares/logger.middleware";
 import queryHandler from "./src/middlewares/queryHandler.middleware";
+import globalRouter from "./src/routes/globalRoutes.route";
 // import sync from "./src/helpers/sync";
 
 const app = express();
-
 // Nested Query
 app.set("query parser", "extended");
 
@@ -32,6 +32,7 @@ app.use(logger);
 app.use(queryHandler);
 
 // Routes:
+app.use(globalRouter);
 
 // HomePath:
 app.all("/", (req, res) => {
