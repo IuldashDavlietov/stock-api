@@ -2,6 +2,12 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ErrorResponse } from "../types/api";
 
+export function notFound(req: Request, res: Response, next: NextFunction): void {
+  const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
+  (error as any).statusCode = 404;
+  next(error);
+}
+
 export default (
   err: unknown,
   req: Request,
@@ -22,3 +28,4 @@ export default (
     body: req.body ?? {},
   });
 };
+

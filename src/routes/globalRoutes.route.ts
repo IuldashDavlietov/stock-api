@@ -2,13 +2,13 @@ import { Router } from "express";
 import authRouter from "./auth.route";
 import userRouter from "./user.route";
 
-const globalRouter = Router();
+const indexRouter = Router();
 // URL: /
 
 // auth:
-globalRouter.use("/auth", authRouter);
+indexRouter.use("/auth", authRouter);
 // user:
-globalRouter.use("/users", userRouter);
+indexRouter.use("/users", userRouter);
 
 
-export default globalRouter;
+export default indexRouter;

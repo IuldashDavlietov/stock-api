@@ -8,7 +8,6 @@ declare global {
     interface Request {
       // Simple Token gives the user document, JWT gives the data inside the token.
       user?: UserDocument | AccessData | undefined;
-      dateValidation?: { totalDays: number; start: Date; end: Date };
     }
 
     interface Response {
