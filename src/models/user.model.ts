@@ -11,11 +11,14 @@ export interface IUser {
     firstName: string;
     lastName: string;
     isActive: boolean;
+    isStaff: boolean;
+    isAdmin: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
 
-
+export type UserBody = Pick<IUser, "username" | "password" | "email" | 'firstName' | 'lastName'> &
+    Partial<Pick<IUser, "isActive" | "isStaff" | "isAdmin">>;
 
 export type UserDocument = HydratedDocument<IUser>;
 
@@ -63,6 +66,16 @@ const UserSchema = new mongoose.Schema<IUser>(
         isActive: {
             type: Boolean,
             default: true,
+        },
+
+        isStaff: {
+            type: Boolean,
+            default: false,
+        },
+
+        isAdmin: {
+            type: Boolean,
+            default: false,
         },
     },
     { collection: "users", timestamps: true },

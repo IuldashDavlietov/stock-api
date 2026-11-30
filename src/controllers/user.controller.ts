@@ -1,8 +1,9 @@
 import type { RequestHandler } from "express";
-import type { IUser, UserBody, UserDocument } from "../models/user.model";
+import type { IUser,UserBody, UserDocument } from "../models/user.model";
 import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
 import User from "../models/user.model";
 import passwordValidation from "../helpers/passwordValidation";
+import CustomError from "../helpers/customError";
 
 // User Controller:
 
@@ -20,11 +21,13 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
-
-  const data = await res.getModelList<IUser>(User);
+  const [data, details] = await Promise.all([
+    res.getModelList<IUser>(User),
+    res.getModelListDetails<IUser>(User)
+  ])
   res.status(200).send({
     error: false,
-    details: await res.getModelListDetails<IUser>(User),
+    details,
     data,
   });
 };
@@ -37,6 +40,7 @@ const read: ReadHandler = async (req, res) => {
     */
 
   const data = await User.findOne({ _id: req.params.id });
+  if(!data) throw new  CustomError('Data is not found', 404)
   res.status(200).send({
     error: false,
     data,
@@ -111,11 +115,9 @@ const remove: RemoveHandler = async (req, res) => {
         #swagger.summary = "Delete User"
     */
 
-  const data = await User.deleteOne({ _id: req.params.id });
-  res.status(data.deletedCount ? 204 : 404).send({
-    error: !data.deletedCount,
-    data,
-  });
+ const data = await User.findByIdAndDelete(req.params.id)
+ if(!data) throw new CustomError('Data is not found or already deleted', 404)
+  res.sendStatus(204)
 };
 
 export default { list, create, read, update, remove };
