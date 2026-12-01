@@ -38,7 +38,6 @@ const UserSchema = new mongoose.Schema<IUser>(
       type: String,
       trim: true,
       required: true,
-      set: hashPassword,
       // NOT returned by queries, unless asked with .select(+password)
       select: false,
     },
@@ -89,6 +88,12 @@ const UserSchema = new mongoose.Schema<IUser>(
 
 UserSchema.plugin(uniqueValidator, {
   message: "This {PATH} is exist",
+});
+
+// Create
+UserSchema.pre("save", async function () {
+  // this -> the document
+  if (this.isModified("password")) this.password = await hashPassword(this.password);
 });
 
 export default mongoose.model<IUser>("User", UserSchema);

@@ -15,7 +15,7 @@ const updateBody = validate({ params: idParams, body: updateUserSchema });
 
 router.route("/")
 .get(authorize("read:users"), list)
-.post(authorize("create:users"), createBody, create);
+.post(authorize("create:users"),createBody, create);
 
 router
   .route("/:id")

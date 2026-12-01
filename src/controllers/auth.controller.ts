@@ -61,9 +61,11 @@ const login: LoginHandler = async (req, res) => {
   // Every argon2 hash is different, so we find the user first and then compare.
   const user = await User.findOne({ $or: loginFields }).select("+password");
 
-  const check = await verifyPassword(password, user?.password ?? (await dummyHash));
+  if (!user) throw new CustomError("Wrong email/username or password.", 401);
 
-  if (!user || !check.valid) throw new CustomError("Wrong email/username or password.", 401);
+  const check = await verifyPassword(password, user?.password);
+
+  if (!check.valid) throw new CustomError("Wrong email/username or password.", 401);
 
   if (!user.isActive) throw new CustomError("This account is not active", 401);
 

@@ -12,13 +12,13 @@ const params = validate({ params: idParams });
 const createBody = validate({ body: createBrandSchema });
 const updateBody = validate({ params: idParams, body: updateBrandSchema });
 
-router.route("/").get(authorize("read:users"), list).post(authorize("create:users"), createBody, create);
+router.route("/").get(authorize("read:brands"), list).post(authorize("create:brands"), createBody, create);
 
 router
   .route("/:id")
-  .get(authorizeSelfOr("read:users"), params, read)
-  .put(authorizeSelfOr("update:users"), updateBody, update)
-  .patch(authorizeSelfOr("update:users"), updateBody, update)
-  .delete(authorizeSelfOr("delete:users"), params, remove);
+  .get(authorizeSelfOr("read:brands"), params, read)
+  .put(authorizeSelfOr("update:brands"), updateBody, update)
+  .patch(authorizeSelfOr("update:brands"), updateBody, update)
+  .delete(authorizeSelfOr("delete:brands"), params, remove);
 
 export default router;
