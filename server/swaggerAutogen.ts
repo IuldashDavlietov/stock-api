@@ -6,10 +6,6 @@ import User from "./src/models/user.model";
 
 dotenv.config({ quiet: true });
 
-const HOST = process.env.HOST ?? "127.0.0.1";
-const PORT = process.env.PORT ?? 8000;
-
-
 const document = {
   info: {
     version: packageJson.version,
@@ -19,9 +15,7 @@ const document = {
     contact: { name: packageJson.author, email: "developer@CourseName.com" },
     license: { name: packageJson.license },
   },
-  host: `${HOST}:${PORT}`,
   basePath: "/",
-  schemes: ["http", "https"],
   consumes: ["application/json"],
   produces: ["application/json"],
   securityDefinitions: {
@@ -45,7 +39,7 @@ const document = {
   },
 };
 
-const routes = ["./index.ts"];
+const routes = ["./src/app.ts"];
 const outputFile = "./src/configs/swagger.json";
 
 // Create JSON file:

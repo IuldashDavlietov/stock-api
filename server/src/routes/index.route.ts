@@ -13,20 +13,14 @@ import documentRouter from "./document.route";
 
 // URL: /
 
-const routes = [
-  { path: "/auth", router: authRouter },
-  { path: "/users", router: userRouter },
-  { path: "/firms", router: firmRouter },
-  { path: "/brands", router: brandRouter },
-  { path: "/categories", router: categoryRouter },
-  { path: "/products", router: productRouter },
-  { path: "/purchases", router: purchaseRouter },
-  { path: "/sales", router: saleRouter },
-  { path: "/documents", router: documentRouter },
-];
-
-routes.forEach(({ path, router }) => {
-  indexRouter.use(path, router);
-});
+indexRouter.use("/auth", authRouter);
+indexRouter.use("/users", userRouter);
+indexRouter.use("/firms", firmRouter);
+indexRouter.use("/brands", brandRouter);
+indexRouter.use("/categories", categoryRouter);
+indexRouter.use("/products", productRouter);
+indexRouter.use("/purchases", purchaseRouter);
+indexRouter.use("/sales", saleRouter);
+indexRouter.use("/documents", documentRouter);
 
 export default indexRouter;
