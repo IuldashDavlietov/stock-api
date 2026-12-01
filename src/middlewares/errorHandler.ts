@@ -25,6 +25,5 @@ export default (
     error: true,
     message: error.message,
     cause: error.cause,
-    body: req.body ?? {},
   });
 };

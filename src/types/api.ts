@@ -22,7 +22,7 @@ export interface ListDetails {
   skip: number;
   limit: number;
   page: number;
-  totolRecords: number;
+  totalRecords: number;
   pages:
     | false
     | {

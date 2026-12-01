@@ -9,7 +9,7 @@ export interface IPurchase {
   productId: Types.ObjectId;
   quantity: number;
   price: number;
-  priceTotal: number;
+  amount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,7 +64,7 @@ const PurchaseSchema = new mongoose.Schema<IPurchase>(
       min: 0,
     },
 
-    priceTotal: {
+    amount: {
       type: Number,
       set: function (this: IPurchase) {
         return this.quantity * this.price;

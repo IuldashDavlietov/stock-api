@@ -8,7 +8,7 @@ export interface ISale {
   productId: Types.ObjectId;
   quantity: number;
   price: number;
-  priceTotal: number;
+  amount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,7 +55,7 @@ const SaleSchema = new mongoose.Schema<ISale>(
       min: 0,
     },
 
-    priceTotal: {
+    amount: {
       type: Number,
       set: function (this: ISale) {
         return this.quantity * this.price;

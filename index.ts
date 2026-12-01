@@ -1,6 +1,7 @@
 import { app } from "./src/app";
 import { env } from "./src/configs/env";
 import { dbConnection, mongoose } from "./src/configs/dbConnection";
+// import sync from "./src/helpers/sync";
 
 const startServer = async (): Promise<void> => {
   try {
@@ -36,6 +37,11 @@ const startServer = async (): Promise<void> => {
 
     process.on("SIGINT", () => handleShutdown("SIGINT"));
     process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+
+  // Sync
+      // sync()
+
+
   } catch (error) {
     console.error("Failed to start server:", error);
     process.exit(1);

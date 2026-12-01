@@ -7,7 +7,7 @@ import authentication from "./middlewares/authentication";
 import errorHandler, { notFound } from "./middlewares/errorHandler";
 import logger from "./middlewares/logger";
 import queryHandler from "./middlewares/queryHandler";
-import indexRouter from "./routes/index.route";
+import { indexRouter } from "./routes/index.route";
 import compression from 'compression';
 
 export const app = express();

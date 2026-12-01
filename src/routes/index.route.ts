@@ -9,7 +9,7 @@ import purchaseRouter from "./purchase.route";
 import saleRouter from "./sale.route";
 import documentRouter from "./document.route";
 
-const indexRouter = Router();
+ export const indexRouter = Router();
 
 // URL: /
 
