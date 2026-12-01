@@ -1,6 +1,3 @@
-/* -------------------------------------------------------
-    | FULLSTACK TEAM | NODEJS / EXPRESS |
-------------------------------------------------------- */
 // MongoDB Connection:
 
 import mongoose from "mongoose";
@@ -17,5 +14,5 @@ const dbConnection = async (): Promise<typeof mongoose> => {
   }
 };
 
-/* ------------------------------------------------------- */
+
 export { mongoose, dbConnection };

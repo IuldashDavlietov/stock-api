@@ -1,6 +1,3 @@
-/* -------------------------------------------------------
-    | FULLSTACK TEAM | NODEJS / EXPRESS |
-------------------------------------------------------- */
 // RBAC: Role-Based Access Control
 // A user has one role, a role has permissions, routes check permissions (not roles).
 
