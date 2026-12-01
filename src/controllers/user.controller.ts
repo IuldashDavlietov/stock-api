@@ -1,13 +1,15 @@
 import type { RequestHandler } from "express";
-import type { IUser,UserBody, UserDocument } from "../models/user.model";
-import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
+import type { IUser, UserDocument } from "../models/user.model";
+import type { ListResponse, IdParams, DataResponse } from "../types/api";
 import User from "../models/user.model";
 import passwordValidation from "../helpers/passwordValidation";
 import CustomError from "../helpers/customError";
+import { UserBody } from "../schemas/user";
+import { can } from "../middlewares/permissions";
+import Token from "../models/token.model";
+import { isOwnId } from "../helpers/authUser";
 
-// User Controller:
-
-type ListHandler = RequestHandler<{}, DataListResponse<UserDocument>>;
+type ListHandler = RequestHandler<{}, ListResponse<IUser>>;
 const list: ListHandler = async (req, res) => {
   /*
       #swagger.tags = ["Users"]
@@ -21,10 +23,12 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
+
   const [data, details] = await Promise.all([
     res.getModelList<IUser>(User),
-    res.getModelListDetails<IUser>(User)
-  ])
+    res.getModelListDetails<IUser>(User),
+  ]);
+
   res.status(200).send({
     error: false,
     details,
@@ -40,7 +44,9 @@ const read: ReadHandler = async (req, res) => {
     */
 
   const data = await User.findOne({ _id: req.params.id });
-  if(!data) throw new  CustomError('Data is not found', 404)
+
+  if (!data) throw new CustomError("Data is not found!", 404);
+
   res.status(200).send({
     error: false,
     data,
@@ -81,43 +87,53 @@ const update: UpdateHandler = async (req, res) => {
         }
       }
     */
-  const allowedKeys: (keyof UserBody)[] =
-    req.user?.isActive && req.user.isAdmin
-      ? ["username", "email", "password", "isActive", "isStaff", "isAdmin"]
-      : ["username", "email", "password"];
 
-  const isAllowed = Object.keys(req.body).every((key) =>
-    allowedKeys.includes(key as keyof UserBody),
-  );
-  if (!isAllowed) {
-    res.errorStatusCode = 403;
-    throw new Error("AuthorizationError: You do not have permission to update these fields.");
-  }
-  if (req.body.password !== undefined) {
-    passwordValidation(req.body.password);
-  }
+  const { role, isActive, password } = req.body;
 
-  const data = await User.findByIdAndUpdate(req.params.id, req.body, {
+  if ((role !== undefined || isActive !== undefined) && !can(req, "update:users"))
+    throw new CustomError("NoPermission: You cannot change role or isActive.", 403);
+
+  // An admin must not lock themselves out.
+  const isSelf = isOwnId(req.user, req.params.id);
+  if (isSelf && (isActive === false || (role !== undefined && role !== req.user?.role)))
+    throw new CustomError("You cannot deactivate or demote your own account.", 400);
+
+  // Check before the update: the model hook replaces the password in req.body.
+  const mustLogOut = password !== undefined || isActive === false;
+
+  const data = await User.findOneAndUpdate({ _id: req.params.id }, req.body, {
     runValidators: true,
     returnDocument: "after",
-    context: "query",
   });
+
+  if (!data) throw new CustomError("Update failed, data is not found or already updated", 404);
+
+  if (mustLogOut) await Token.deleteOne({ userId: data._id });
+
   res.status(202).send({
     error: false,
     data,
   });
 };
 
-type RemoveHandler = RequestHandler<IdParams, DeleteResponse>;
+type RemoveHandler = RequestHandler<IdParams>;
 const remove: RemoveHandler = async (req, res) => {
   /*
         #swagger.tags = ["Users"]
         #swagger.summary = "Delete User"
     */
 
- const data = await User.findByIdAndDelete(req.params.id)
- if(!data) throw new CustomError('Data is not found or already deleted', 404)
-  res.sendStatus(204)
+  // The last admin must not disappear by accident.
+  if (isOwnId(req.user, req.params.id) && can(req, "delete:users"))
+    throw new CustomError("You cannot delete your own admin account.", 400);
+
+  const data = await User.findByIdAndDelete(req.params.id);
+
+  if (!data) throw new CustomError("Data is not found or already deleted.", 404);
+
+  await Token.deleteOne({ userId: data._id });
+
+  res.sendStatus(204);
 };
 
-export default { list, create, read, update, remove };
+export { list, create, read, update, remove };

@@ -1,12 +1,9 @@
 import type { RequestHandler } from "express";
-import type { IProduct, ProductBody, ProductDocument } from "../models/product.model";
-import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
-import Product from "../models/product.model";
 import CustomError from "../helpers/customError";
+import Product, { type IProduct, type ProductBody, type ProductDocument } from "../models/product.model";
+import type { ListResponse, DataResponse,  IdParams } from "../types/api";
 
-// Product Controller:
-
-type ListHandler = RequestHandler<{}, DataListResponse<ProductDocument>>;
+type ListHandler = RequestHandler<{}, ListResponse<ProductDocument>>;
 const list: ListHandler = async (req, res) => {
   /*
       #swagger.tags = ["Products"]
@@ -20,10 +17,12 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
+
   const [data, details] = await Promise.all([
     res.getModelList<IProduct>(Product),
-    res.getModelListDetails<IProduct>(Product)
-  ])
+    res.getModelListDetails<IProduct>(Product),
+  ]);
+
   res.status(200).send({
     error: false,
     details,
@@ -39,7 +38,9 @@ const read: ReadHandler = async (req, res) => {
     */
 
   const data = await Product.findOne({ _id: req.params.id });
-  if (!data) throw new CustomError('Data is not found', 404)
+
+  if (!data) throw new CustomError("Data is not found!", 404);
+
   res.status(200).send({
     error: false,
     data,
@@ -49,8 +50,15 @@ const read: ReadHandler = async (req, res) => {
 type CreateHandler = RequestHandler<{}, DataResponse<ProductDocument>, ProductBody>;
 const create: CreateHandler = async (req, res) => {
   /*
-    #swagger.tags = ["Products"]
-    #swagger.summary = "Create Product"
+      #swagger.tags = ["Products"]
+      #swagger.summary = "Create Product"
+      #swagger.parameters['body'] = {
+          in: 'body',
+          required: true,
+          schema: {
+              $ref: "#/definitions/Product"
+          }
+      }
   */
 
   const data = await Product.create(req.body);
@@ -70,12 +78,8 @@ const update: UpdateHandler = async (req, res) => {
         in: 'body',
         required: true,
         schema: {
-            "Productname": "test",
-            "password": "1234",
-            "email": "test@site.com",
-            "isActive": true,
-            "isStaff": false,
-            "isAdmin": false,
+            $ref: "#/definitions/Product"
+          }
         }
       }
     */
@@ -84,25 +88,27 @@ const update: UpdateHandler = async (req, res) => {
     runValidators: true,
     returnDocument: "after",
     context: "query",
-  })
+  });
 
   if (!data) throw new CustomError("Data is not updated!", 401);
+
   res.status(202).send({
     error: false,
     data,
   });
-}
+};
 
-type RemoveHandler = RequestHandler<IdParams, DeleteResponse>;
+type RemoveHandler = RequestHandler<IdParams>;
 const remove: RemoveHandler = async (req, res) => {
   /*
         #swagger.tags = ["Products"]
         #swagger.summary = "Delete Product"
     */
 
-  const data = await Product.findByIdAndDelete(req.params.id)
-  if (!data) throw new CustomError('Data is not found or already deleted', 404)
-  res.sendStatus(204)
+  const result = await Product.findByIdAndDelete(req.params.id);
+
+  if (!result) throw new CustomError("Data is not found or already deleted.", 404);
+  res.sendStatus(204);
 };
 
-export default { list, create, read, update, remove }
+export  { list, create, read, update, remove };

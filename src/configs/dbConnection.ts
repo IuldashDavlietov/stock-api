@@ -1,15 +1,21 @@
-
+/* -------------------------------------------------------
+    | FULLSTACK TEAM | NODEJS / EXPRESS |
+------------------------------------------------------- */
 // MongoDB Connection:
 
 import mongoose from "mongoose";
 import { env } from "./env";
 
-const dbConnection = (): void => {
-  // Connect:
-  mongoose
-    .connect(env.MONGODB)
-    .then(() => console.log("* DB Connected * "))
-    .catch((err: unknown) => console.log("* DB Not Connected * ", err));
+const dbConnection = async (): Promise<typeof mongoose> => {
+  try {
+    const conn = await mongoose.connect(env.MONGODB);
+    console.log("* DB Connected * ");
+    return conn;
+  } catch (err: unknown) {
+    console.error("* DB Not Connected * ", err);
+    throw err;
+  }
 };
 
+/* ------------------------------------------------------- */
 export { mongoose, dbConnection };

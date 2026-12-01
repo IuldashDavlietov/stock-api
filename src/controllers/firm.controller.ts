@@ -1,12 +1,9 @@
 import type { RequestHandler } from "express";
-import type { IFirm, FirmBody, FirmDocument } from "../models/firm.model";
-import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
-import Firm from "../models/firm.model";
 import CustomError from "../helpers/customError";
+import Firm, { type IFirm, type FirmBody, type FirmDocument } from "../models/firm.model";
+import type { ListResponse, DataResponse,  IdParams } from "../types/api";
 
-// Firm Controller:
-
-type ListHandler = RequestHandler<{}, DataListResponse<FirmDocument>>;
+type ListHandler = RequestHandler<{}, ListResponse<FirmDocument>>;
 const list: ListHandler = async (req, res) => {
   /*
       #swagger.tags = ["Firms"]
@@ -20,10 +17,12 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
+
   const [data, details] = await Promise.all([
     res.getModelList<IFirm>(Firm),
-    res.getModelListDetails<IFirm>(Firm)
-  ])
+    res.getModelListDetails<IFirm>(Firm),
+  ]);
+
   res.status(200).send({
     error: false,
     details,
@@ -39,7 +38,9 @@ const read: ReadHandler = async (req, res) => {
     */
 
   const data = await Firm.findOne({ _id: req.params.id });
-  if (!data) throw new CustomError('Data is not found', 404)
+
+  if (!data) throw new CustomError("Data is not found!", 404);
+
   res.status(200).send({
     error: false,
     data,
@@ -49,8 +50,15 @@ const read: ReadHandler = async (req, res) => {
 type CreateHandler = RequestHandler<{}, DataResponse<FirmDocument>, FirmBody>;
 const create: CreateHandler = async (req, res) => {
   /*
-    #swagger.tags = ["Firms"]
-    #swagger.summary = "Create Firm"
+      #swagger.tags = ["Firms"]
+      #swagger.summary = "Create Firm"
+      #swagger.parameters['body'] = {
+          in: 'body',
+          required: true,
+          schema: {
+              $ref: "#/definitions/Firm"
+          }
+      }
   */
 
   const data = await Firm.create(req.body);
@@ -70,12 +78,8 @@ const update: UpdateHandler = async (req, res) => {
         in: 'body',
         required: true,
         schema: {
-            "Firmname": "test",
-            "password": "1234",
-            "email": "test@site.com",
-            "isActive": true,
-            "isStaff": false,
-            "isAdmin": false,
+            $ref: "#/definitions/Firm"
+          }
         }
       }
     */
@@ -84,25 +88,27 @@ const update: UpdateHandler = async (req, res) => {
     runValidators: true,
     returnDocument: "after",
     context: "query",
-  })
+  });
 
   if (!data) throw new CustomError("Data is not updated!", 401);
+
   res.status(202).send({
     error: false,
     data,
   });
-}
+};
 
-type RemoveHandler = RequestHandler<IdParams, DeleteResponse>;
+type RemoveHandler = RequestHandler<IdParams>;
 const remove: RemoveHandler = async (req, res) => {
   /*
         #swagger.tags = ["Firms"]
         #swagger.summary = "Delete Firm"
     */
 
-  const data = await Firm.findByIdAndDelete(req.params.id)
-  if (!data) throw new CustomError('Data is not found or already deleted', 404)
-  res.sendStatus(204)
+  const result = await Firm.findByIdAndDelete(req.params.id);
+
+  if (!result) throw new CustomError("Data is not found or already deleted.", 404);
+  res.sendStatus(204);
 };
 
-export default { list, create, read, update, remove }
+export  { list, create, read, update, remove };

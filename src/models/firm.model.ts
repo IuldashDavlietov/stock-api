@@ -39,7 +39,7 @@ const FirmSchema = new mongoose.Schema<IFirm>(
 
         image: {
             type: String,
-            required: true,
+            // required: true,
             trim: true
         }
     },

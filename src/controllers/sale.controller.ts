@@ -1,12 +1,10 @@
 import type { RequestHandler } from "express";
-import type { ISale, SaleBody, SaleDocument } from "../models/sale.model";
-import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
-import Sale from "../models/sale.model";
 import CustomError from "../helpers/customError";
+import Sale, { type ISale, type SaleBody, type SaleDocument } from "../models/sale.model";
+import type { ListResponse, DataResponse, IdParams } from "../types/api";
+import Product from "../models/product.model";
 
-// Sale Controller:
-
-type ListHandler = RequestHandler<{}, DataListResponse<SaleDocument>>;
+type ListHandler = RequestHandler<{}, ListResponse<SaleDocument>>;
 const list: ListHandler = async (req, res) => {
   /*
       #swagger.tags = ["Sales"]
@@ -20,10 +18,22 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
+
   const [data, details] = await Promise.all([
-    res.getModelList<ISale>(Sale),
-    res.getModelListDetails<ISale>(Sale)
-  ])
+    res.getModelList<ISale>(Sale, {}, [
+      { path: "userId", select: "username" },
+      {
+        path: "productId",
+        select: "name categoryId brandId",
+        populate: [
+          { path: "categoryId", select: "name" },
+          { path: "brandId", select: "name" },
+        ],
+      },
+    ]),
+    res.getModelListDetails<ISale>(Sale),
+  ]);
+
   res.status(200).send({
     error: false,
     details,
@@ -38,22 +48,58 @@ const read: ReadHandler = async (req, res) => {
       #swagger.summary = "Get Single Sale"
     */
 
-  const data = await Sale.findOne({ _id: req.params.id });
-  if (!data) throw new CustomError('Data is not found', 404)
+  const data = await Sale.findOne({ _id: req.params.id }).populate([
+    { path: "userId", select: "username" },
+    {
+      path: "productId",
+      select: "name categoryId brandId",
+      populate: [
+        { path: "categoryId", select: "name" },
+        { path: "brandId", select: "name" },
+      ],
+    },
+  ].flat());
+
+  if (!data) throw new CustomError("Data is not found!", 404);
+
   res.status(200).send({
     error: false,
     data,
   });
 };
 
-type CreateHandler = RequestHandler<{}, DataResponse<SaleDocument>, SaleBody>;
+type CreateHandler = RequestHandler<{}, DataResponse<SaleDocument>, SaleBody & { userId: string }>;
 const create: CreateHandler = async (req, res) => {
   /*
-    #swagger.tags = ["Sales"]
-    #swagger.summary = "Create Sale"
+      #swagger.tags = ["Sales"]
+      #swagger.summary = "Create Sale"
+      #swagger.parameters['body'] = {
+          in: 'body',
+          required: true,
+          schema: {
+              $ref: "#/definitions/Sale"
+          }
+      }
   */
 
+  req.body.userId = req.user?._id ?? ''
+
+  const currentProduct = await Product.findById(req.body.productId);
+
+  if (!currentProduct) throw new CustomError("Product is not found.", 404);
+
+  if (currentProduct.quantity < req.body.quantity)
+    throw new CustomError(
+      `There is no enough product quantity. Current quantity: ${currentProduct.quantity}`,
+      400,
+    );
+
   const data = await Sale.create(req.body);
+
+  if (data) {
+    currentProduct.quantity -= data.quantity;
+    await currentProduct.save();
+  }
 
   res.status(201).send({
     error: false,
@@ -70,39 +116,54 @@ const update: UpdateHandler = async (req, res) => {
         in: 'body',
         required: true,
         schema: {
-            "Salename": "test",
-            "password": "1234",
-            "email": "test@site.com",
-            "isActive": true,
-            "isStaff": false,
-            "isAdmin": false,
+            $ref: "#/definitions/Sale"
+          }
         }
       }
     */
+
+  if (req.body.quantity) {
+    const currentSale = await Sale.findById(req.params.id);
+
+    if (!currentSale) throw new CustomError("Sale is not found.", 404);
+
+    const difference = req.body.quantity - currentSale.quantity;
+
+    const updatedProduct = await Product.updateOne(
+      { _id: currentSale.productId, quantity: { $gte: difference } },
+      {
+        $inc: { quantity: -difference },
+      },
+    );
+
+    if (!updatedProduct) throw new CustomError("thre is no enough proudct-quantity.", 400);
+  }
 
   const data = await Sale.findByIdAndUpdate(req.params.id, req.body, {
     runValidators: true,
     returnDocument: "after",
     context: "query",
-  })
+  });
 
   if (!data) throw new CustomError("Data is not updated!", 401);
+
   res.status(202).send({
     error: false,
     data,
   });
-}
+};
 
-type RemoveHandler = RequestHandler<IdParams, DeleteResponse>;
+type RemoveHandler = RequestHandler<IdParams>;
 const remove: RemoveHandler = async (req, res) => {
   /*
         #swagger.tags = ["Sales"]
         #swagger.summary = "Delete Sale"
     */
 
-  const data = await Sale.findByIdAndDelete(req.params.id)
-  if (!data) throw new CustomError('Data is not found or already deleted', 404)
-  res.sendStatus(204)
+  const result = await Sale.findByIdAndDelete(req.params.id);
+
+  if (!result) throw new CustomError("Data is not found or already deleted.", 404);
+  res.sendStatus(204);
 };
 
-export default { list, create, read, update, remove }
+export  { list, create, read, update, remove };

@@ -1,12 +1,9 @@
 import type { RequestHandler } from "express";
-import type { IBrand, BrandBody, BrandDocument } from "../models/brand.model";
-import type { DataListResponse, DataResponse, DeleteResponse, IdParams } from "../types/api";
-import Brand from "../models/brand.model";
 import CustomError from "../helpers/customError";
+import Brand, { type IBrand, type BrandBody, type BrandDocument } from "../models/brand.model";
+import type { ListResponse, DataResponse, IdParams } from "../types/api";
 
-// Brand Controller:
-
-type ListHandler = RequestHandler<{}, DataListResponse<BrandDocument>>;
+type ListHandler = RequestHandler<{}, ListResponse<BrandDocument>>;
 const list: ListHandler = async (req, res) => {
   /*
       #swagger.tags = ["Brands"]
@@ -20,10 +17,12 @@ const list: ListHandler = async (req, res) => {
         </ul>
       `
     */
+
   const [data, details] = await Promise.all([
     res.getModelList<IBrand>(Brand),
-    res.getModelListDetails<IBrand>(Brand)
-  ])
+    res.getModelListDetails<IBrand>(Brand),
+  ]);
+
   res.status(200).send({
     error: false,
     details,
@@ -39,7 +38,9 @@ const read: ReadHandler = async (req, res) => {
     */
 
   const data = await Brand.findOne({ _id: req.params.id });
-  if (!data) throw new CustomError('Data is not found', 404)
+
+  if (!data) throw new CustomError("Data is not found!", 404);
+
   res.status(200).send({
     error: false,
     data,
@@ -49,8 +50,15 @@ const read: ReadHandler = async (req, res) => {
 type CreateHandler = RequestHandler<{}, DataResponse<BrandDocument>, BrandBody>;
 const create: CreateHandler = async (req, res) => {
   /*
-    #swagger.tags = ["Brands"]
-    #swagger.summary = "Create Brand"
+      #swagger.tags = ["Brands"]
+      #swagger.summary = "Create Brand"
+      #swagger.parameters['body'] = {
+          in: 'body',
+          required: true,
+          schema: {
+              $ref: "#/definitions/Brand"
+          }
+      }
   */
 
   const data = await Brand.create(req.body);
@@ -70,12 +78,8 @@ const update: UpdateHandler = async (req, res) => {
         in: 'body',
         required: true,
         schema: {
-            "Brandname": "test",
-            "password": "1234",
-            "email": "test@site.com",
-            "isActive": true,
-            "isStaff": false,
-            "isAdmin": false,
+            $ref: "#/definitions/Brand"
+          }
         }
       }
     */
@@ -84,25 +88,27 @@ const update: UpdateHandler = async (req, res) => {
     runValidators: true,
     returnDocument: "after",
     context: "query",
-  })
+  });
 
   if (!data) throw new CustomError("Data is not updated!", 401);
+
   res.status(202).send({
     error: false,
     data,
   });
-}
+};
 
-type RemoveHandler = RequestHandler<IdParams, DeleteResponse>;
+type RemoveHandler = RequestHandler<IdParams>;
 const remove: RemoveHandler = async (req, res) => {
   /*
         #swagger.tags = ["Brands"]
         #swagger.summary = "Delete Brand"
     */
 
-  const data = await Brand.findByIdAndDelete(req.params.id)
-  if (!data) throw new CustomError('Data is not found or already deleted', 404)
-  res.sendStatus(204)
+  const result = await Brand.findByIdAndDelete(req.params.id);
+
+  if (!result) throw new CustomError("Data is not found or already deleted.", 404);
+  res.sendStatus(204);
 };
 
-export default { list, create, read, update, remove }
+export { list, create, read, update, remove };
